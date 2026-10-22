@@ -1,8 +1,0 @@
-{
-  "project_id": "demo-rag-evaluation",
-  "name": "[虚构演示] RAG 评测项目",
-  "research_question": "[虚构演示] 如何判断检索策略之间的评测条件是否可比？",
-  "description": "第二个虚构项目，演示复用同一条共享候选而不复制论文。",
-  "keywords": ["RAG", "evaluation", "reproducibility"],
-  "exclusions": ["跨数据划分直接比较指标"]
-}

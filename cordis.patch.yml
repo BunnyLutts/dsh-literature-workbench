@@ -1,0 +1,7 @@
+# One host plugin: native tools, the /literature command, the bundled skill and
+# the browser RPC endpoint used by the web panel. No agent preset and no
+# restricted tool scope: normal sessions keep all their own tools.
+- insert:
+    - id: literature-workbench
+      name: './ui.js'
+      config: {}

@@ -1,20 +1,14 @@
-# Runtime data must never live in this repository.
-# The data root defaults to $DSH_LITERATURE_ROOT or ~/.local/share/literature-workbench;
-# these patterns only guard against someone pointing root back at the checkout.
-/state/
-/vault/
-/settings.json
-*.local.json
+# Dependency / build output
+node_modules/
+dist/
+*.tgz
 
-# Python
-__pycache__/
-*.py[cod]
-
-# Isolated plugin validation homes and temporary libraries
-/dsh-plugin/.validation/
-# Local host-probing artifacts used during diagnosis; not part of the deliverable.
+# Local validation homes and temporary libraries
+/.validation/
 /diagnostics/
 
 # Editor / OS noise
 .DS_Store
 *.swp
+__pycache__/
+*.py[cod]
