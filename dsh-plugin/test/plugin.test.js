@@ -41,7 +41,7 @@ test('exact native tool roster and strict schemas contain no bypass fields', () 
       assert.equal(Object.hasOwn(spec.parameters.properties, forbidden), false, `${spec.name}: ${forbidden}`);
     }
   }
-  assert.deepEqual(Object.keys(TOOL_SPECS.at(-1).parameters.properties), ['plan_id']);
+  assert.deepEqual(Object.keys(TOOL_SPECS.at(-1).parameters.properties), ['plan_id', 'library_root']);
   assert.equal(ALLOWED_TOOL_NAMES.includes('bash'), false);
   assert.equal(ALLOWED_TOOL_NAMES.includes('write'), false);
   assert.equal(ALLOWED_TOOL_NAMES.includes('subagent'), false);
@@ -230,18 +230,20 @@ test('older host without enforcement APIs cannot mount the plugin', () => {
   assert.equal(registered, false);
 });
 
-test('preset lists only intended child plugins and a portable absolute plugin URL', () => {
+test('preset lists only intended child plugins and a portable package self-reference', () => {
   const preset = createPreset();
   assert.equal(preset.id, 'literature-research');
   const names = preset.plugins.map((row) => row.name);
-  assert.equal(names.some((name) => name.startsWith('file:') && name.endsWith('/index.js')), true);
+  assert.equal(names.includes('@local/dsh-literature-workbench/tools'), true);
   assert.deepEqual(names.filter((name) => name.startsWith('@')), [
-    '@deepseek-ai/dsh-persona', '@deepseek-ai/dsh-skill-filesystem',
+    '@deepseek-ai/dsh-persona', '@local/dsh-literature-workbench/tools', '@deepseek-ai/dsh-skill-filesystem',
     '@deepseek-ai/dsh-tool-skill', '@deepseek-ai/dsh-tool-web',
     '@deepseek-ai/dsh-tool-ask-user', '@deepseek-ai/dsh-tool-todo',
   ]);
   assert.match(preset.description, /literature-workbench Skill/);
-  assert.equal(preset.plugins.find((row) => row.id === 'literature-tools').config.root, DEFAULT_ROOT.replace(/\/$/, ''));
+  const mounted = preset.plugins.find((row) => row.id === 'literature-tools').config;
+  assert.equal(Object.hasOwn(mounted, 'root'), false, 'An automatic default is not an administrator lock.');
+  assert.equal(resolveConfig(mounted).root, DEFAULT_ROOT.replace(/\/$/, ''));
 });
 
 test('preset registrar uses actual host registry API and owns its disposer', async () => {

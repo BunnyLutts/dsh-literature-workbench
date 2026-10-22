@@ -12,6 +12,8 @@ __pycache__/
 
 # Isolated plugin validation homes and temporary libraries
 /dsh-plugin/.validation/
+# Local host-probing artifacts used during diagnosis; not part of the deliverable.
+/diagnostics/
 
 # Editor / OS noise
 .DS_Store

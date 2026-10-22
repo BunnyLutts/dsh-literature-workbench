@@ -1,22 +1,53 @@
 {
   "name": "@local/dsh-literature-workbench",
-  "version": "0.1.0",
+  "version": "0.3.3",
   "private": true,
-  "description": "Restricted native DSH literature tools with host-approved archival.",
+  "description": "Shared Obsidian literature library, source-bounded reading drafts, and human-approved archival.",
   "type": "module",
   "exports": {
     ".": "./preset.js",
-    "./tools": "./index.js"
+    "./preset": "./preset.js",
+    "./tools": "./index.js",
+    "./ui": "./ui.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./preset/locale/*.json": "./locale/*.json",
+    "./preset/icon": "./icon.svg",
+    "./tools/locale/*.json": "./locale/*.json",
+    "./tools/icon": "./icon.svg",
+    "./ui/locale/*.json": "./locale/*.json",
+    "./ui/icon": "./icon.svg"
   },
+  "files": [
+    "preset.js", "index.js", "ui.js", "human-ui.js", "authorization.js", "client.js", "errors.js", "policy.js",
+    "schemas.js", "settings.js", "resources.js", "project-resources.js",
+    "scripts/runtime-paths.js", "scripts/check-package.js", "cordis.patch.yml",
+    "locale/en.json", "locale/zh.json", "icon.svg", "README.md", "TOOLS.md", "AGENTS.md",
+    "bin/literature.py", "literature_workbench/__init__.py", "literature_workbench/core.py",
+    "literature_workbench/projects.py", ".agents/skills/literature-workbench/SKILL.md"
+  ],
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "build": "node scripts/build-package.js",
+    "bundle": "node scripts/pack.js",
+    "prepack": "node scripts/check-package.js",
+    "test": "node --test test/*.test.js",
+    "test:packaging": "node --test test/packaging.test.js"
   },
   "engines": {
     "node": ">=22"
   },
+  "literatureWorkbench": {
+    "assetRoot": ".."
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
     }
   }
 }

@@ -13,7 +13,7 @@ export const RESOURCE_SKILLS = Object.freeze([
 const skillsAllowed = new Set(RESOURCE_SKILLS);
 const suffixes = new Set(['.md', '.yaml', '.yml', '.json', '.txt', '.py']);
 const workbenchDocs = new Set(['README.md', 'TOOLS.md']);
-const WORKBENCH_CODE_ROOT = fileURLToPath(new URL('../', import.meta.url));
+import { WORKBENCH_ROOT as WORKBENCH_CODE_ROOT } from './scripts/runtime-paths.js';
 const sensitive = /(^|[-_.])(credentials?|secrets?|tokens?|passwords?|cookies?|api[-_]?keys?|private[-_]?keys?|id_rsa|id_ed25519)([-_.]|$)/i;
 
 function service(ctx, key) {

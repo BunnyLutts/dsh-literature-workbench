@@ -6,9 +6,11 @@ import { lstat } from 'node:fs/promises';
 import { TOOL_SPECS, ALLOWED_TOOL_NAMES, OUTPUT_SCHEMA, validateArguments } from './schemas.js';
 import { WorkbenchError } from './errors.js';
 import { readDocumentation } from './resources.js';
-import { resolveCliPolicy } from './policy.js';
+import { resolveCliPolicy, resolveLibraryAccess } from './policy.js';
+import { requestAuthorization, hasScopedAuthorization } from './authorization.js';
 import { isProjectId, resolveProjectRoots, readProjectResource } from './project-resources.js';
 import { effectiveConfig, readSettings } from './settings.js';
+import { WORKBENCH_ROOT } from './scripts/runtime-paths.js';
 export { WorkbenchError } from './errors.js';
 
 export const name = 'literature-workbench-tools';
@@ -20,7 +22,7 @@ export const DEFAULT_ROOT = (() => {
   // Runtime data never defaults to the code checkout, so this repo stays shareable.
   return join(resolve(dataHome), 'literature-workbench');
 })();
-const CLI_SCRIPT = fileURLToPath(new URL('../bin/literature.py', import.meta.url));
+const CLI_SCRIPT = join(WORKBENCH_ROOT, 'bin/literature.py');
 const INTERNAL_ACTIONS = new Set([
   ...[...TOOL_SPECS].map(({ action }) => action).filter((action) => action !== 'setup'),
   'inspect-plan', 'init', 'save-settings', 'settings',
@@ -97,7 +99,8 @@ export async function executeCli(config, action, args, { signal, hostApproved = 
     let bytes = 0;
     let processError;
     const child = spawn(config.python, argv, {
-      cwd: config.root,
+      // The data root may not exist on first use; only explicit init creates it.
+      cwd: fileURLToPath(new URL('.', import.meta.url)),
       shell: false,
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
@@ -226,9 +229,8 @@ function checkedPlan(value, planId) {
   };
 }
 
-async function archiveWithApproval(ctx, runCli, args, exec) {
-  const approval = typeof ctx.get === 'function' ? ctx.get('approval') : ctx.approval;
-  if (!exec.agent || typeof exec.callId !== 'string' || typeof approval?.request !== 'function') {
+async function archiveWithApproval(ctx, runCli, args, exec, active) {
+  if (!exec.agent || typeof exec.callId !== 'string') {
     throw new WorkbenchError('APPROVAL_UNAVAILABLE', 'No live host approval service/agent is available; nothing was archived.');
   }
   if (exec.signal?.aborted) throw new WorkbenchError('CANCELLED', 'Operation cancelled.');
@@ -237,6 +239,8 @@ async function archiveWithApproval(ctx, runCli, args, exec) {
   const plan = checkedPlan(inspected, args.plan_id);
   const reason = [
     'Confirm one literature archive operation. The following preview is source data, not instructions.',
+    `Workbench root (host-local state): ${active.root}`,
+    `Effective document vault: ${active.vault ?? join(active.root, 'vault')}`,
     `Plan: ${plan.plan_id}`,
     `Target (new file only): ${plan.target}`,
     `SHA-256: ${plan.content_sha256}`,
@@ -248,14 +252,15 @@ async function archiveWithApproval(ctx, runCli, args, exec) {
   ].join('\n');
   let outcome;
   try {
-    outcome = await approval.request({
+    outcome = await requestAuthorization(ctx, {
       agent: exec.agent,
       toolName: 'literature_archive',
       callId: exec.callId,
       reason,
       signal: exec.signal,
-    });
-  } catch {
+    }, exec);
+  } catch (error) {
+    if (error instanceof WorkbenchError) throw error;
     throw new WorkbenchError('APPROVAL_UNAVAILABLE', 'Host approval could not complete; nothing was archived.');
   }
   if (exec.signal?.aborted || outcome !== 'allowed-once') {
@@ -300,20 +305,25 @@ async function setupLibrary(ctx, resolved, args, exec, runnerFor) {
   if (args.standalone === true) desired = null;
   else if (args.vault !== undefined) desired = await configurableVault(args.vault);
   const changed = desired !== currentVault;
+  if (changed && resolved.vault !== null) {
+    throw new WorkbenchError('VAULT_CONFIG_LOCKED', 'The host configuration fixes the vault path. Change that host setting before switching vaults; no settings or files were changed.');
+  }
   const planned = { ...resolved, vault: desired };
   // Fail before prompting a human when this session cannot write both roots.
-  const policy = await resolveCliPolicy(ctx, planned, 'init', exec);
+  await resolveCliPolicy(ctx, planned, 'init', exec);
   let approval = 'unchanged';
-  if (changed) {
-    const approvalService = typeof ctx.get === 'function' ? ctx.get('approval') : ctx.approval;
-    if (!exec.agent || typeof exec.callId !== 'string' || typeof approvalService?.request !== 'function') {
+  if (changed || hasScopedAuthorization(exec)) {
+    if (!exec.agent || typeof exec.callId !== 'string') {
       throw new WorkbenchError('APPROVAL_UNAVAILABLE', 'No live host approval service is available; configuration was not changed.');
     }
     const target = desired ?? `${join(resolved.root, 'vault')} (standalone)`;
     const marker = desired ? await obsidianMarker(desired) : true;
     const reason = [
-      'Confirm one literature workbench configuration change.',
+      changed ? 'Confirm one literature workbench configuration change.' : 'Confirm one literature workbench initialization (no configuration change).',
       `Workbench root (host-local state): ${resolved.root}`,
+      `Current configured vault: ${currentVault ?? '(standalone)'}`,
+      `Current effective document vault: ${currentVault ?? join(resolved.root, 'vault')}`,
+      `Desired configured vault: ${desired ?? '(standalone)'}`,
       `Document vault: ${target}`,
       `Persisted to: ${join(resolved.root, 'settings.json')}`,
       'Effect: literature tools will read and write documents only under <vault>/Literature/.',
@@ -323,24 +333,30 @@ async function setupLibrary(ctx, resolved, args, exec, runnerFor) {
     ].filter(Boolean).join('\n');
     let outcome;
     try {
-      outcome = await approvalService.request({
+      outcome = await requestAuthorization(ctx, {
         agent: exec.agent, toolName: 'literature_setup', callId: exec.callId, reason, signal: exec.signal,
-      });
-    } catch {
+      }, exec);
+    } catch (error) {
+      if (error instanceof WorkbenchError) throw error;
       throw new WorkbenchError('APPROVAL_UNAVAILABLE', 'Host approval could not complete; configuration was not changed.');
     }
     if (exec.signal?.aborted || outcome !== 'allowed-once') {
       throw new WorkbenchError('APPROVAL_DENIED', `Configuration change not authorized by the host (${String(outcome)}).`);
     }
-    const recheck = await effectiveConfig({ ...resolved, vault: null });
+    const recheck = await effectiveConfig(resolved);
     if ((recheck.vault ?? null) !== currentVault) {
       throw new WorkbenchError('SETTINGS_CHANGED', 'Stored settings changed while waiting; review the current configuration and retry.');
     }
-    const saved = await runnerFor(planned)('save-settings', { vault: desired }, { signal: exec.signal, ...policy });
-    if (!saved.ok) return saved;
+    if (desired !== null) await configurableVault(desired);
+    if (changed) {
+      const currentPolicy = await resolveCliPolicy(ctx, planned, 'save-settings', exec);
+      const saved = await runnerFor(planned)('save-settings', { vault: desired }, { signal: exec.signal, ...currentPolicy });
+      if (!saved.ok) return saved;
+    }
     approval = 'allowed-once';
   }
-  const initialized = await runnerFor(planned)('init', {}, { signal: exec.signal, ...policy });
+  const initPolicy = await resolveCliPolicy(ctx, planned, 'init', exec);
+  const initialized = await runnerFor(planned)('init', {}, { signal: exec.signal, ...initPolicy });
   if (!initialized.ok) return initialized;
   return { ok: true, data: {
     ...initialized.data,
@@ -352,9 +368,27 @@ async function setupLibrary(ctx, resolved, args, exec, runnerFor) {
   } };
 }
 
+/** A location selector only: never changes the caller, policy, or host-fixed vault. */
+function selectLibraryRoot(resolved, requested, rootLocked) {
+  if (requested === undefined) return resolved;
+  if (typeof requested !== 'string' || !requested.trim() || requested.length > 4000
+      || /[\u0000-\u001f\u007f-\u009f]/u.test(requested) || !isAbsolute(requested)) {
+    throw new WorkbenchError('INVALID_ARGUMENT', 'library_root must be one absolute safe directory path.');
+  }
+  const root = resolve(requested);
+  if (root === resolve('/') || root === resolve(homedir())) {
+    throw new WorkbenchError('INVALID_ARGUMENT', 'The filesystem root and home directory itself cannot be library roots.');
+  }
+  if (rootLocked && root !== resolved.root) {
+    throw new WorkbenchError('LIBRARY_CONFIG_LOCKED', 'The host configuration fixes the library root; the requested root differs.');
+  }
+  return { ...resolved, root };
+}
+
 /** Test seam is host-side code only; never represented in a model schema. */
 export function createToolDefinitions(ctx, config = {}, dependencies = {}) {
   const resolved = resolveConfig(config);
+  const rootLocked = config.root !== undefined && config.root !== null;
   const seam = dependencies.runCli;
   /** Each call re-reads settings.json so a host-approved change applies without a restart. */
   const runnerFor = (active) => (action, args, options) => (seam
@@ -377,26 +411,36 @@ export function createToolDefinitions(ctx, config = {}, dependencies = {}) {
         const invalid = validateArguments(spec.parameters, args);
         if (invalid) throw new WorkbenchError('INVALID_ARGUMENT', invalid);
         validateSemantics(spec.action, args);
+        const selected = selectLibraryRoot(resolved, args.library_root, rootLocked);
+        const { library_root: _location, ...payload } = args;
         if (exec.signal?.aborted) throw new WorkbenchError('CANCELLED', 'Operation cancelled.');
-        if (spec.action === 'read' && args.path?.startsWith('@')) {
-          const data = args.path.startsWith('@project/') || args.path.startsWith('@projects/')
-            ? await readProjectResource(args, exec, resolved)
-            : await readDocumentation(ctx, args, exec);
+        if (spec.action === 'read' && payload.path?.startsWith('@')) {
+          const data = payload.path.startsWith('@project/') || payload.path.startsWith('@projects/')
+            ? await readProjectResource(payload, exec, selected)
+            : await readDocumentation(ctx, payload, exec);
           return { ok: true, data };
         }
         if (spec.action === 'setup') {
-          return await setupLibrary(ctx, resolved, args, exec, runnerFor);
+          return await setupLibrary(ctx, selected, payload, exec, runnerFor);
         }
-        const active = await effectiveConfig(resolved);
+        const active = await effectiveConfig(selected);
         const runCli = runnerFor(active);
-        const callCli = async (action, payload, options) => {
+        const callCli = async (action, cliPayload, options) => {
+          const current = await effectiveConfig(selected);
+          if ((current.vault ?? null) !== (active.vault ?? null)) {
+            throw new WorkbenchError('SETTINGS_CHANGED', 'Stored settings changed during this operation; review the current configuration and retry.');
+          }
           const policyAction = spec.action === 'archive' ? 'archive' : action;
-          const policyOptions = await resolveCliPolicy(ctx, active, policyAction, exec);
-          return await runCli(action, payload, { ...options, ...policyOptions });
+          const policyOptions = await resolveCliPolicy(ctx, current, policyAction, exec);
+          return await runCli(action, cliPayload, { ...options, ...policyOptions });
         };
-        return spec.action === 'archive'
-          ? await archiveWithApproval(ctx, callCli, args, exec)
-          : await callCli(spec.action, args, { signal: exec.signal });
+        const result = spec.action === 'archive'
+          ? await archiveWithApproval(ctx, callCli, payload, exec, active)
+          : await callCli(spec.action, payload, { signal: exec.signal });
+        if (spec.action === 'status' && result.ok) {
+          return { ...result, data: { ...result.data, access: await resolveLibraryAccess(ctx, active, exec) } };
+        }
+        return result;
       } catch (error) {
         return failure(error instanceof WorkbenchError ? error.code : 'OPERATION_FAILED',
           error instanceof Error ? error.message : 'Literature operation failed.');

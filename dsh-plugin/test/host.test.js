@@ -233,7 +233,7 @@ test('actual bundled workbench skill is discoverable from an unrelated cwd witho
   mkdirSync(validation, { recursive: true });
   const unrelated = mkdtempSync(join(validation, 'portable-skill-'));
   const config = createPreset().plugins.find((entry) => entry.id === 'literature-skill-filesystem').config;
-  assert.equal(config.bundledSkillDir, fileURLToPath(new URL('../../.agents/skills/literature-workbench/', import.meta.url)));
+  assert.equal(realpathSync(config.bundledSkillDir), realpathSync(fileURLToPath(new URL('../../.agents/skills/literature-workbench/', import.meta.url))));
   const ctx = new Context();
   new SkillRegistry(ctx);
   ctx.provide('workingDirectory', { ensure: async () => unrelated });

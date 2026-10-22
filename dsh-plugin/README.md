@@ -1,6 +1,22 @@
-# DSH 文献研究插件与受限预设
+# DSH 一体化文献工作台插件
 
-本地 JavaScript ESM 插件，无第三方运行依赖、无需构建。通过实际 DSH 的 `agentPresets`、`tools`、`approval` 服务接入，不是工具 schema 示例或伪代码。
+## 0.3.3 推荐入口
+
+一个可安装 bundle 包含：侧栏“文献工作台”页面、会话内同名视图、13 个原生业务工具、`/literature` 命令、可选“文献研究”受限预设、唯一工作台 Skill、Python 核心及说明。界面与工具调用相同 Host 操作服务；全局入口不限制普通会话的其他工具，只有选用专用预设时才施加原来的工具白名单。
+
+**使用顺序：** 选择操作会话 → 核对/显式选择库位置和文件权限 → 初始化预览并再次确认 → 收录文献 / 保存研究项目 → 详情中关联项目与阅读稿 → 预览归档并再次确认 → 按项目导出 BibTeX。已有 Obsidian 库在“设置与帮助”接入；选址不初始化、不迁移/合并资料，不改个人笔记或同步规则。网页使用独立的可信浏览器确认，不调用模型 ApprovalService；实际文件策略允许时，`danger-full-access` + 模型审批 `never` 也能用户确认，策略不变。原生工具审批仍可能因 `never`、无活动回合或通道不可用而拒绝。
+
+界面会显示权限与审批失败原因、空库引导、搜索筛选与截断提示；受控文本使用返回的 Unicode `next_offset` 分页，预览和来源只按纯文本渲染。项目描述与候选仍分别版本化/去重，保存阅读稿或简报不隐式建立项目关联。
+
+### 安装与分发
+
+源码目录执行 `npm run bundle`，将输出的完整 `.tgz` 路径交给 DSH 插件管理器安装。也可用 `npm run build` 输出的全新 staging 目录作本地安装；无需把源码目录的相邻文件留在目标机器。源码直接 `npm pack` 会明确拒绝，以免误发缺少 Python/Skill 的残缺包。staging 不含测试、`.validation`、文献数据、settings 或私人技能；不执行第三方安装脚本。
+
+安装后以管理器的 `application`、告警与实时 Client 注册为准。刷新现有 DSH 页面不保证清除已链接模块的 Host 缓存；若需重启现有 Host，必须另获人类明确许可，不能自动另开服务器替代现有 GUI。以下 overlay 命令仅供高级源码调试，不授权修改当前服务状态。
+
+环境要求：Node ≥22、Python 3、POSIX 文件锁；`pdftotext` 可选。不自动安装系统依赖，不承诺外部研究技能或全文来源已接通。
+
+本地 JavaScript ESM 插件，无第三方运行依赖。通过实际 DSH 的 `agentPresets`、`tools`、`commands`、`approval` 服务接入。
 
 ## 组件
 
@@ -33,7 +49,9 @@ literature_archive
 
 ### 共享库与项目
 
-宿主配置的 `root` 是固定工作台根，保存本机 `state/`；文档默认在 `<root>/vault/Literature/`，也可通过宿主 `vault` 配置放入用户现有 Obsidian 库的 `Literature/`。这两个根都不随会话 cwd 改变。可以在工作区 B 中查询已保存的项目 A；无需为每个项目复制一套文献库或重新安装 Skill。先明确目标 `project_id`，不要把 B 的上下文误当成 A。
+全部 13 个工具共同接受可选 `library_root`：用户明确提供安全绝对数据根，省略保持共享默认。每次按所选根读取其 `settings.json`；宿主显式固定 `root` 时，不同选择返回 `LIBRARY_CONFIG_LOCKED`，固定 `vault` 也不可绕过。选择器仅决定本次位置，不改全局/会话默认、不授权、不迁移/合并资料、不按项目/cwd 自动建库。GUI 选址仅影响该页面，模型操作同一非默认库时每次仍须传 `library_root`。
+
+root 保存本机 `state/`，文档默认在 `<root>/vault/Literature/`，也可接入既有 Obsidian vault 的 `Literature/`。可以在工作区 B 中查询已存项目 A，无需每个项目复制库或重装 Skill；先明确 `project_id`，不要把 B 的上下文误当 A。
 
 - `literature_save_project` 保存最小描述：必填 `project_id`、`name`、`research_question`，可选 `description`、`keywords`、`exclusions`。ID 为小写字母开头、后续小写字母/数字/下划线/连字符、最长 64 字符。同内容幂等；修改生成不可变新修订，不覆盖旧稿。不接受源目录、文件清单或权限字段。
 - `literature_list_projects` 查询已保存的项目，`literature_read` 的 `project_id` 选择器读取最新描述及有总量/截断标志的有界关联视图；不会打开该项目目录。
@@ -88,11 +106,11 @@ literature_archive
 2. `ctx.tools.presentAs('native')` 明确使用原生 JSON 工具，不暴露 `run_code`。
 3. `ctx.tools.guard()` 在执行边界拒绝白名单之外的工具，防止额外挂载的操作绕过。
 
-这些限制只作用于选用该预设的会话。它们不是操作系统沙箱，也不会约束其他 standard 会话、用户终端或其他程序。库目录、插件代码与主机配置必须由可信人类维护。插件侧受控子进程的文件边界由 Python 核心实现，不能假设通用文件沙箱自动包住插件代码。
+这些限制只作用于选用该预设的会话。它们不是操作系统沙箱，也不会约束其他 standard 会话、用户终端或其他程序。库目录、插件代码与主机配置必须由可信人类维护。插件侧子进程边界由手工会话策略/规范路径检查与 Python 核心校验共同实现，不能假设通用文件沙箱自动包住插件代码；没有新增 OS `sandbox.confine`。
 
 ### 当前宿主文件策略
 
-每次库业务调用都从真实 `ctx.sandboxPolicy.resolve({session})` 解析本会话策略。`workspace-write` 下，**工作台 `root` 与实际文档根 `vault`（省略时为 `<root>/vault`）必须同时位于会话工作区内**；任一路径越界或会话已知只读，写操作返回 `FS_SANDBOX_DENIED`。策略服务缺失、未知或不可可靠解析时，写操作返回 `FILE_POLICY_UNAVAILABLE`，均不启动子进程、不自动提权。两个根都按真实路径规范化后检查；尚不存在的路径使用已有父目录解析，不能借字符串前缀、符号链接或未初始化状态绕过。不采用额外临时目录可写例外。
+每次库业务调用都从真实 `ctx.sandboxPolicy.resolve({session})` 解析本会话策略；`status.data.access={mode,workspace_root,can_write,reason_code,reason}` 报告实际结果，工作区不会由 `library_root`、调用方 session_id 或模式字段替换。`workspace-write` 下，**工作台 `root` 与实际文档根 `vault`（省略时为 `<root>/vault`）必须同时位于会话工作区内**；任一路径越界或会话已知只读，写操作返回 `FS_SANDBOX_DENIED`。策略服务缺失、未知或不可可靠解析时，写操作返回 `FILE_POLICY_UNAVAILABLE`，均不启动子进程、不自动提权。两个根都按真实路径规范化后检查；尚不存在的路径使用已有父目录解析，不能借字符串前缀、符号链接或未初始化状态绕过。不采用额外临时目录可写例外。
 
 当前已安装宿主 `0.2.1-rc.2` 没有额外持久可写根 API；`root`、`vault`、`projectRoots` 配置都不是 sandbox 授权。其他代码工作区若不同时包含状态根和 Obsidian 文档根，只能安全只读查询共享库。需要写入时，推荐由人类选择同时包含两者的工作区（例如共同父目录），再通过项目描述/映射查目标项目；仅包含 `root` 而不包含外置 vault 的旧写入工作区也不能保存。只有人类明确选择且宿主实际返回 `danger-full-access` 时插件才采用该策略，绝不自动切换或用配置绕过。
 
@@ -103,7 +121,7 @@ literature_archive
 ## 在 Obsidian 中引用与导出参考文献
 
 1. 用 `literature_read` 的 `paper_id` 读取已保存论文；返回 `data.citation`，包括 `citekey`、`obsidian_link`（形式为 `[[citekey]]`）、`plain` 和 `bibtex`。复制实际返回值，不自行猜引用键。
-2. 新建正式归档笔记的 frontmatter 带 `citekey` 和 `aliases`，正文有“引用”节、纯文本及 BibTeX。归档仍须真实人工批准；完成后可由用户把返回的双链粘贴到同一 Obsidian vault 的其他笔记中，借别名引用。未归档候选只有引用信息，不证明目标笔记已存在；旧笔记不自动改写或补别名。键冲突检查只针对工作台自身正式文献，不扫描或改名 vault 其他笔记；其他位置的同名/别名冲突由用户检查。
+2. 新建正式归档笔记的 frontmatter 带 `citekey` 和 `aliases`，正文有“引用”节、纯文本及 BibTeX。归档仍须按下节完成原生审批或网页用户确认；完成后可由用户把返回的双链粘贴到同一 Obsidian vault 的其他笔记中，借别名引用。未归档候选只有引用信息，不证明目标笔记已存在；旧笔记不自动改写或补别名。键冲突检查只针对工作台自身正式文献，不扫描或改名 vault 其他笔记；其他位置的同名/别名冲突由用户检查。
 3. 批量使用 `literature_export_bibtex`：可选 `paper_ids`（最多 100 个已归档 ID）或 `project_id`（只导出该项目关联的已归档论文），**不能同时提交两个筛选器**；两者都省略时导出全库已归档论文。显式指定未归档 ID 返回 `not_archived`，不会替用户归档。
 
 例如，对 `literature_export_bibtex` 提交下列参数，替换为实际已保存项目 ID：
@@ -116,19 +134,19 @@ literature_archive
 
 **所有引用信息只由已保存元数据机械拼装，不联网、不补抓字段、不核验文献身份或 DOI，也不是经过审校的期刊格式。** 有 citekey、正式归档或成功导出不等于已取得全文/已读/已核验；投稿前仍须逐字段核对原始来源、条目类型和格式。
 
-## 真实审批链
+## 两类确认与审计
 
-`literature_archive` 的模型参数**只有** `plan_id`。流程为：
+`literature_prepare_archive` 创建有效 15 分钟的核心归档计划。`literature_archive` 必填 `plan_id`，另可带公共 `library_root`；核心核验签名、哈希、有效期、精确预览和单次消费，不向模型暴露 CLI 授权参数或 `inspect-plan` 动作。
 
-1. 内部调用 CLI `inspect-plan`，取得经过核心校验的计划。
-2. 在同一次工具回调中调用并等待 `ctx.approval.request({agent, toolName, callId, reason, signal})`。
-3. `reason` 包含准确目标、完整待写内容、SHA-256 与有效期。
-4. **仅** `allowed-once` 允许继续；拒绝、取消、不可用、异常或缺少 live agent 一律不归档。
-5. 人类等待后再检查同一计划，确保批准内容未变，再执行受控归档。核心继续验证签名、源内容、有效期和不可覆盖规则。
+**原生工具：** 换库/归档调用真实 `ApprovalService.request()`，reason 绑定实际 root/vault 与精确意图，仅本次 `allowed-once` 可继续；无 agent/callId、无活动模型回合、`never`、拒绝、取消或不可用均可能失败，不保证弹出人工窗口。宿主 answerer 也可能来自机器，`allowed-once` 并非全局人类来源证明。原生服务保留 `approval/asked` / `approval/decided` 审计，不以 `approved:true`、历史授权或聊天“yes”替代；不要建议 `/permission ask` 或 Auto 来获得人类授权。
 
-宿主审批会记录 `approval/asked` 和 `approval/decided`。这里没有模型可提交的批准布尔值，也不接受聊天中的“已批准”替代宿主服务。CLI 的宿主专用执行通道是插件内部实现，不属于模型 API。`inspect-plan` 同样不向模型注册为工具。
+**网页用户：** 初始化/换库/归档经可信浏览器专用 `literature-workbench.prepare/confirm/cancel` RPC，先展示惰性纯文本预览，只有用户再次点确认才执行；不调用模型 ApprovalService、不需要正式模型回合，不伪造该服务或修改审批/文件策略。文件策略允许时，`danger-full-access` + 模型审批 `never` 可网页确认。内部回调仅绑定私有执行上下文，不属于 Tool 或普通 `/literature` 参数；确认 ID 不传给模型、不显示在结果、不持久化。
 
-审批策略为 `never`、没有人工答复通道或自动任务无人确认时，归档必须失败；不要为了跑通演示而自动批准。
+网页计划有效 2 分钟、一次性，绑定同一认证 browser peer、同一会话、实际 root/vault 与精确 reason/hash；setup 还绑定原有/目标配置及变化/初始化意图。确认前原子消费，取消、过期、配置/权限变化或失败都不自动重试。它与 15 分钟核心计划相互独立，不能互相替代；等待前后仍由同一业务内核复查文件边界，不扩大 workspace。
+
+确认摘要和结果留在宿主 `storage` 的 `json` backend Kv 单元 `literature_workbench_user_confirmations`（表 `receipts`），不存 token，也不伪造原生 `approval/*` 事件。确认回执无法持久化则不 grant；业务已完成但完成回执失败时返回明确审计警告，先查询现状，**不得重试已完成操作**。
+
+认证 browser peer 不是物理人工动作证明；可信浏览器被攻陷或同 UID 恶意插件不在隔离保证内。固定 argv Python 子进程仍通过手工策略/路径检查执行，未新增 OS `sandbox.confine`，不能宣称操作系统级子进程隔离。
 
 同一论文的阅读稿跨越不同项目范围（含通用稿与项目稿）时，省略 `reading_id` 会返回 `ambiguous_reading`。应询问并明确选择阅读稿，再准备计划；不能自动用项目 B 的最新稿替项目 A 归档。
 
@@ -136,7 +154,7 @@ literature_archive
 
 ### 1. 选择文档根并初始化
 
-初始化与换库已内置到插件：选“文献研究”后调用 `literature_setup`，无参数即按当前配置创建缺失目录；给 `vault`（已存在的绝对目录）即接入 Obsidian 库并写入配置；`standalone: true` 改回 `<root>/vault`。路径变化必须经宿主真实人工批准，提示中会列出工作台根、库路径、配置文件路径与影响，并在缺少 `.obsidian` 时给出警告；拒绝、取消、无审批通道、等待期间配置被改都会停止且不写任何文件。
+初始化与换库使用 `literature_setup`：无参数按所选根当前配置创建缺失目录；`vault` 接入已存在绝对目录，`standalone:true` 改回 `<root>/vault`。原生路径变化请求真实宿主审批，不保证弹窗；原生无配置变化的初始化不加审批。网页初始化/换库始终先预览再确认，展示 root、当前/目标 vault、settings 与影响，缺少 `.obsidian` 时仅警告。拒绝、取消、无通道、过期或配置/权限变化则停止，不自动重试。
 
 配置持久化在 `<root>/settings.json`（0600，`{"version":1,"vault":...}`），属于本机文件、不随资料同步。插件每次调用都会重新读取，因此改配置后无需重启；宿主 overlay 里显式写的 `vault` 优先级更高。默认 `root` **不在代码仓库内**：`$DSH_LITERATURE_ROOT`，否则 `$XDG_DATA_HOME/literature-workbench`（通常 `~/.local/share/literature-workbench`）。没有配置 `vault` 时文档在 `<root>/vault/Literature/`，状态在 `<root>/state/`，保留原独立库行为。这样仓库可以安全公开，数据与审批密钥不进入版本控制。
 
@@ -155,7 +173,7 @@ literature_archive
           my-project: '/absolute/path/to/project-source'
 ```
 
-`root` 只能由宿主配置文件维护，模型永远不能传根目录。`vault` 有两条合法来源：宿主 overlay（优先级最高，需人工编辑），或经人工批准的 `literature_setup` 写入的 `settings.json`。模型唯一能做的只是把用户给出的路径交给 `literature_setup`，由宿主弹窗批准；它不能直接编辑配置文件，也不能提交任意根目录给其他工具。固定 CLI 的 `--vault` 是宿主内部传输项，不向模型 schema 或 CLI 帮助开放。
+宿主 `root` 配置若显式固定则不可绕过；否则模型可用公共 `library_root` 选择本次安全绝对数据根，不改变全局默认。有效 `vault` 由宿主固定配置（最高优先级）或所选根的 `settings.json` 决定；用户换库经 `literature_setup` 的原生审批或网页确认保存，不能手工改配置。模型不得传会话身份、模式或批准字段。CLI 的 `--vault` 是宿主内部传输项，不是额外授权；工具 `library_root` 在传给 Python JSON 前会剥离。
 
 **接入模式的边界：**
 
@@ -165,7 +183,7 @@ literature_archive
 - 冲突检测仅针对 `<vault>/Literature/`，不会扫描、改名、合并或声称检查了整个 Obsidian 库的其他笔记。已有受管理目标也不覆盖，遇冲突停止并报告。
 - 用 `literature_status` 核对实际 `root`、`vault`、`state` 与 `vault_mode`：外置接入目录为 `attached`，默认 `<root>/vault`（包括显式指定同一路径）为 `standalone`。上述不写 `.stignore` 保证针对 `attached`，不要把默认独立库模式误当接入模式。
 
-`literature_setup` 的路径校验发生在弹批准之前：必须是已存在目录、不是符号链接、不是 `/` 或用户主目录、`root` 不在其内、它也不在 `state/` 内；只读会话或两个根不在会话工作区内会直接 `FS_SANDBOX_DENIED`，不打扰人工确认。等待期间配置若被改动返回 `SETTINGS_CHANGED`，损坏的 `settings.json` 返回 `SETTINGS_INVALID` 且不会被覆盖。
+`literature_setup` 的路径校验发生在请求审批/确认之前：必须是已存在目录、不是符号链接、不是 `/` 或用户主目录、`root` 不在其内、它也不在 `state/` 内；只读会话或两个根不在会话工作区内会直接 `FS_SANDBOX_DENIED`，不打扰人工确认。等待期间配置若被改动返回 `SETTINGS_CHANGED`，损坏的 `settings.json` 返回 `SETTINGS_INVALID` 且不会被覆盖。
 
 CLI 实现仍固定来自插件旁的代码包，与数据根分离，不可配置任意脚本或 action。`workspace-write` 写入需同时覆盖 `root` 和文档根，详见上节；配置外置 vault 不是额外写授权。
 
@@ -197,7 +215,7 @@ dsh --profile web --patch /home/bunnylutts/projects/dsh/literature-workbench/dsh
 
 这是**现有宿主的启动命令示例**，不要在已有服务运行时直接启动第二个服务器。实际启用时不要使用上一步的隔离 `DSH_HOME`，否则那是另一套空白配置，而不是你的现有服务。启动器参数须放在内层应用参数之前。
 
-本项目没有安装包、修改全局配置、重启服务或替你更换当前会话预设。**截至本次验证，当前 GUI 尚未激活此插件/预设**；单纯存在代码或配置示例不会更新当前 GUI，也没有替用户接入任何真实 Obsidian vault。
+文件、源码改动或本文示例不证明当前 GUI 已加载新版本。以管理器实际状态、现有 Host 模块缓存和刷新后的页面验证为准；部署重启需另获人类许可，不能自动另启服务器，也不代表已接入任何真实 Obsidian vault。
 
 ### 4. 创建新会话并选择“文献研究”
 
@@ -221,7 +239,7 @@ dsh --profile web --patch /home/bunnylutts/projects/dsh/literature-workbench/dsh
 npm test
 ```
 
-单元测试与真实 Python CLI 往返测试会运行。CLI 测试只在插件 `.validation/` 下创建隔离工作台与模拟既有 Obsidian vault，清理前验证精确临时路径；不写真实 vault，不改真实 `.stignore`、个人笔记或全局配置。覆盖外置 vault 传输、双根写策略、元数据引用与不可覆盖 BibTeX 导出。
+单元测试与真实 Python CLI 往返测试会运行。测试各自使用隔离 `.validation/`、`/tmp` 或经用户许可的 `/mnt/c/Documents/tmp` 唯一子目录，清理前验证精确目标；不写正式库、真实个人笔记或全局配置。新增权限矩阵与浏览器确认 Host 测试使用后者，纯客户端协议测试只执行生产 transport 工厂与明确标注的协议 fixture，不模拟 React/DOM，也不声称真实浏览器点击。
 
 如需运行实际已安装宿主 API 集成测试，额外指定安装包目录：
 

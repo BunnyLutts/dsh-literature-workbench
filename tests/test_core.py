@@ -724,10 +724,14 @@ class CliTest(unittest.TestCase):
                                 output.extend(chunk)
                             break
                     self.assertTrue(sent, output.decode(errors="replace"))
-                    if status is None:
+                    # PTY EOF may be visible just before waitpid reports exit.
+                    # Reap within the original deadline, not a single racy poll.
+                    while status is None and time.monotonic() < deadline:
                         ended, result = os.waitpid(child, os.WNOHANG)
                         if ended:
                             status = result
+                        else:
+                            time.sleep(0.01)
                     self.assertIsNotNone(status, "CLI did not finish after terminal confirmation")
                     return os.waitstatus_to_exitcode(status), output.decode()
                 finally:

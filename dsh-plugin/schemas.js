@@ -1,4 +1,4 @@
-/** Native DSH JSON schemas. No generic action, executable, root, or approval fields. */
+/** Native DSH JSON schemas. No generic action, executable, or approval fields. */
 const string = (description) => ({ type: 'string', description });
 const strings = (description) => ({ type: 'array', items: { type: 'string' }, description });
 const boolean = (description) => ({ type: 'boolean', description });
@@ -143,6 +143,11 @@ export const TOOL_SPECS = [
     parameters: object({ plan_id: string('Plan identifier returned by literature_prepare_archive.') }, ['plan_id']),
   },
 ];
+
+// Common location selector on top-level operations only, never nested evidence objects.
+for (const spec of TOOL_SPECS) {
+  spec.parameters.properties.library_root = string('Optional absolute library data root supplied by the user. Omit to keep the shared library; does not grant write permission or create a per-project library. Host-fixed roots cannot be changed.');
+}
 
 export const ALLOWED_TOOL_NAMES = Object.freeze([
   ...TOOL_SPECS.map(({ name }) => name),
