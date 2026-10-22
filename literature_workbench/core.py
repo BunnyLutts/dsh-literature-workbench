@@ -189,7 +189,8 @@ def base_citekey(candidate: dict) -> str:
     word = ""
     for token in re.split(r"[^A-Za-z0-9]+", candidate.get("title") or ""):
         if len(token) >= 3 and token.casefold() not in CITE_STOPWORDS:
-            word = token[:20]
+            # Readable, stable key: "FICTIONAL ..." -> "Fictional"
+            word = token[:20].capitalize()
             break
     key = (surname + year + word) if surname else ""
     if not key:
