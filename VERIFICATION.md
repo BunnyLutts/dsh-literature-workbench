@@ -28,7 +28,7 @@
 1. **安装与热加载**：`npm run bundle` → 插件管理器安装 1.0.0，替换 0.3.3。宿主条目 `include:literature-workbench` `fiberPhase=active`，旧的 `include:preset-literature-research` 已消失（条目总数 225 → 224）。
 2. **随包技能**：会话技能目录出现 `literature-workbench`，说明 `ctx.skills.register` 生效，无需预设。
 3. **客户端资源**：`/?token=…` 换取 cookie 后，`__DSH_BOOT__` 图包含 `@local/dsh-literature-workbench` 客户端条目（rev `921fabf0d16b`），`plugins/??…client.js` 返回 200、内容为新手写面板（含「文献工作台」与 `literature-workbench.rpc`，不含 0.3.3 的审批代码）。浏览器需刷新一次才能加载新面板。
-4. **RPC 路由**：未认证 `POST /api/literature-workbench.rpc` → 401；同源认证请求 → 200 并返回 `status` 结果。单元测试另验证非浏览器 Peer 对象被 403 拒绝。
+4. **RPC 路由**：未认证 `POST /api/literature-workbench.rpc` → 401；同源认证请求 → 200，`status` 与面板使用的 `list {limit:200}` 两个调用都在真实宿主上返回正确结构。单元测试另验证非浏览器 Peer 对象被 403 拒绝。
 5. **真实文献端到端**（隔离临时库 `/tmp/lw-v2-e2e/Vault`，通过实际安装的 7 个工具执行）：
    - `literature_setup` 接入临时 Obsidian 库，创建四个目录。
    - 用此前 `nature-academic-search`（OpenAlex 回退脚本，preflight PubMed/CrossRef/arXiv 3/3 可达）检索并用 arXiv API 核对的两篇真实论文：

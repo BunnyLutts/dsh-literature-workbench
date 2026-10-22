@@ -6,6 +6,17 @@
 - 没有后台服务、数据库或独立状态目录：笔记就是数据，库路径是唯一本机配置。
 - 没有网页审批协议：网页面板是你自己点的操作，工具直接读写你选定的 Obsidian 库。
 
+## 需求对照
+
+| 需求 | 1.0 的实现 |
+|---|---|
+| 复用 nature-skills 检索与下载 | 普通会话不再被预设限制，助手可直接运行 `nature-academic-search` / `nature-downloader` 的脚本；随包技能规定检索→查重→保存→下载→精读的流程 |
+| 分类、总结论文内容 | `topics` 分类 + `literature_save_paper` 的 summary/methods/limitations/relevance/claims + `literature_save_note` 的专题综述；`literature_list` 返回主题统计 |
+| Obsidian 笔记与已有 Vault | `literature_setup` 接入任意已存在的 Obsidian 库；`Literature/{papers,notes,assets,exports}`；`citekey`/`aliases` 支持 `[[双链]]` |
+| 简单架构 | 纯 JS、单文件核心、无 Python/子进程/数据库/后台服务/审批协议；8 文件 24 KB 分发包 |
+| DSH 插件便于移植 | 一个 bundle，含 host 插件、网页面板、随包技能；`npm run bundle` 生成 tgz，测试验证解包后可独立运行 |
+| 改善交互 | 7 个工具、`/literature` 命令、网页面板（设置/搜索/详情/收录/笔记/导出）；面板直接操作，无弹窗审批 |
+
 ## 安装
 
 ```bash
