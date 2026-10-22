@@ -29,9 +29,11 @@
 
 | 验证 | 结果 |
 |---|---|
-| Python 核心、CLI、伪终端、只读、项目、Obsidian 接入与设置回归 | **120 项通过** |
+| Python 核心、CLI、伪终端、只读、项目、Obsidian 接入、设置与默认根回归 | **123 项通过** |
 | 原生插件、真实 DSH API、资源、设置与 setup 联测 | **89 项通过，0 跳过、0 失败** |
-| 合计 | **209 项通过**，保留原有120项回归 |
+| 合计 | **212 项通过**，保留原有120项回归 |
+| 数据根迁移 | 原有空库（0 篇）从仓库内复制到 `~/.local/share/literature-workbench`，`diff -r` 一致后删除仓库副本 |
+| Git 仓库 | `git init` + 首次提交 `8253446`，54 个文件、7135 行；工作树干净、无 `vault/`/`state/`/`settings.json` |
 | 本地 overlay 隔离组合 | `--dump-config` 退出码0，包含准确预设文件URL |
 | 宿主项目映射模板 | 临时替换占位路径后通过隔离配置组合；未启用实际映射或启动服务 |
 | 带 `vault` 的 overlay 模板 | 临时库+临时 Obsidian 目录组合通过 `--dump-config`；未写入真实库、未启动服务 |
@@ -64,6 +66,13 @@
 - `read` 返回的 `citation` 与归档笔记中嵌入的 bibtex/纯文本一致；导出只接受已归档论文，写新文件且幂等，不覆盖已有 `.bib`。
 - 外部库在其他工作区只读可用；`workspace-write` 下必须工作台根与库都在工作区内，插件在宿主策略层同时校验两者；`danger-full-access` 仍是人类显式选择。
 - 真实 CLI 子进程验证 `--vault` 由宿主配置传入，模型参数无法设置库路径。
+
+### 新增「代码与数据分离」覆盖
+
+- 默认数据根为 `$DSH_LITERATURE_ROOT`，否则 `$XDG_DATA_HOME/literature-workbench`；CLI 与插件解析一致，且断言默认根不落在代码检出目录内（回归测试）。
+- `.gitignore` 忽略 `state/`、`vault/`、`settings.json`、`.validation/`；提交前检查列表确认无审批密钥、无运行数据。
+- 随包 Skill 移入仓库内 `.agents/skills/literature-workbench/`，预设按新相对路径加载；真实宿主测试仍能在无关 cwd 发现该 Skill，且不导出手兄弟技能。
+- 数据根可整体迁移/备份：迁移后 `status` 显示新 root、仍为 `standalone`、0 篇记录；仓库内不再保留 `vault/`。
 
 ### 新增「插件内初始化与配置」覆盖
 
