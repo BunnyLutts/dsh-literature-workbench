@@ -60,7 +60,7 @@ export function createCommand(service) {
 }
 
 const reply = (rpcId, result) => Response.json({ type: 'server-response', rpcId, result });
-const failure = (code, message) => ({ ok: false, error: { code, message } });
+const failure = (code, message) => ({ ok: false, error: { code, message, details: {} } });
 
 /**
  * Serve the panel's operations as one exact /api route. The Gateway owns the
@@ -88,7 +88,7 @@ export function registerRpc(ctx, service) {
       const payload = body.payload ?? {};
       if (typeof payload.op !== 'string' || !payload.op) return reply(rpcId, failure('INVALID_ARGUMENT', '缺少 op。'));
       try {
-        return reply(rpcId, { ok: true, data: await service.run(payload.op, payload.args ?? {}) });
+        return reply(rpcId, { ok: true, value: await service.run(payload.op, payload.args ?? {}) });
       } catch (error) {
         return reply(rpcId, failure(typeof error?.code === 'string' ? error.code : 'OPERATION_FAILED', error?.message || String(error)));
       }

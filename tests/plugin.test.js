@@ -142,8 +142,8 @@ test('RPC route serves the browser peer and rejects other peers or envelopes', a
   assert.equal(body.type, 'server-response');
   assert.equal(body.rpcId, 'r-1');
   assert.equal(body.result.ok, true);
-  assert.equal(body.result.data.configured, true);
-  assert.equal(body.result.data.paper_count, 0);
+  assert.equal(body.result.value.configured, true);
+  assert.equal(body.result.value.paper_count, 0);
 
   const failure = await route.fetch(request({ op: 'save-paper', args: {} }));
   const failed = await failure.json();

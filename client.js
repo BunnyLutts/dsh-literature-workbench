@@ -32,15 +32,14 @@ window.__ModuleLoader__.load({
         if (typeof ctx.connection?.rpc?.call !== 'function') {
           throw { code: 'TRANSPORT_UNAVAILABLE', message: '当前客户端不支持工作台 RPC；请刷新页面。' };
         }
-        const response = await ctx.connection.rpc.call('/api', ENDPOINT, { op, args });
+        let response;
+        try { response = await ctx.connection.rpc.call('/api', ENDPOINT, { op, args }); }
+        catch (failure) { throw { code: 'TRANSPORT_FAILED', message: failure?.message || '工作台请求失败。' }; }
         if (response?.ok !== true) {
-          if (response?.ok === false && typeof response.error?.code === 'string') throw response.error;
-          throw { code: 'TRANSPORT_FAILED', message: '工作台请求失败。' };
+          const error = response?.error;
+          throw { code: error?.code || 'REQUEST_FAILED', message: error?.message || '工作台请求失败。' };
         }
-        const envelope = response.value;
-        if (!envelope || typeof envelope.ok !== 'boolean') throw { code: 'INVALID_RESPONSE', message: '工作台返回格式无效。' };
-        if (!envelope.ok) throw envelope.error;
-        return envelope.data;
+        return response.value;
       };
     }
 
@@ -291,6 +290,8 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'connection'],
+      // Exposed as a seam for the transport unit test; the host never calls it.
+      createTransport,
       apply(ctx) {
         const Workbench = makeWorkbench(ctx);
         const register = (name, options, component) => ctx.slots.inject(name, () => ctx.slots.register({ name, ...options }, component));
