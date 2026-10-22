@@ -1,0 +1,9 @@
+// 将这些规则按需合并到 vault/.stignore；不要覆盖已有忽略规则。
+// Syncthing 文件夹根应选择 vault/，不要选择整个 literature-workbench/。
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.DS_Store
+Thumbs.db
+**/.env
+**/.env.*
+// 不排除普通 Markdown、论文 PDF 或 syncthing 冲突文件；冲突需要人工处理。

@@ -1,0 +1,17 @@
+# 仅供可信人类审核的宿主 overlay 模板；包含占位符，不可直接启用。
+# root 是共享工作台数据根（其下有 state/），不是写权限授权。
+#   省略 root 时默认在代码仓库外：$DSH_LITERATURE_ROOT 或 ~/.local/share/literature-workbench。
+# vault 可选：填现有 Obsidian 库根目录（含 .obsidian 的那层），资料就写到 <vault>/Literature/；
+#   省略则沿用 <root>/vault。vault 必须是绝对路径且目录已存在，工具不会创建它、不写 .stignore。
+#   workspace-write 会话要求 root 与 vault 都在工作区内，否则只能只读。
+# projectRoots 是只读项目源目录映射，不是 sandbox 额外可写根。
+# 不要将本机路径、账户或密钥复制到会同步的库内项目描述。
+- insert:
+    - id: preset-literature-research
+      name: '/ABSOLUTE/PATH/TO/BUNDLE/literature-workbench/dsh-plugin/preset.js'
+      config:
+        root: '/ABSOLUTE/PATH/TO/SHARED-WORKBENCH'
+        # vault: '/absolute/path/to/YourObsidianVault'
+        projectRoots:
+          demo-rag-efficiency: '/ABSOLUTE/PATH/TO/PROJECT-A'
+          demo-rag-evaluation: '/ABSOLUTE/PATH/TO/PROJECT-B'

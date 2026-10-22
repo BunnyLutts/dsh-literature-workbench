@@ -1,0 +1,7 @@
+# Project-local overlay; no global configuration or package installation needed.
+# DSH anchors the top-level relative plugin name beside this patch.
+# preset.js registers literature-research through the actual agentPresets API.
+- insert:
+    - id: preset-literature-research
+      name: './preset.js'
+      config: {}

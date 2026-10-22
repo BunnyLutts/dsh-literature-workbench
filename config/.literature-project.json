@@ -1,0 +1,9 @@
+{
+  "project_id": "demo-rag-efficiency",
+  "name": "[虚构演示] RAG 效率项目",
+  "research_question": "[虚构演示] 哪些检索策略值得在我的项目中评估？",
+  "description": "本文件是供人类审核的项目根清单模板，不是已经保存的共享库项目描述。",
+  "keywords": ["RAG", "adaptive retrieval"],
+  "exclusions": ["无关任务"],
+  "context_files": ["README.md", "docs/research-question.md"]
+}

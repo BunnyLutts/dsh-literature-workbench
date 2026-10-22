@@ -1,0 +1,37 @@
+# 用户配置模板：当前 CLI 不自动执行这些检索或建立定时任务。
+# 审核后放入 vault/Literature/00-config/topics.yaml，供文献助手通过受控 read 读取。
+# 不要放 API 密钥、机构账户、Cookie 或设备绝对路径。
+# 这是共享主题偏好，不是项目登记表；具体项目请用 save-project 的最小描述。
+# 本机 .literature-project.json 的 context_files 不能原样传入 save-project。
+version: 1
+language: zh-CN
+research_area: "计算机科学"
+topics:
+  - id: rag-efficiency
+    question: "如何降低 RAG 的检索与推理成本，同时保持回答质量？"
+    include:
+      - "retrieval augmented generation"
+      - "adaptive retrieval"
+      - "retrieval efficiency"
+    exclude:
+      - "medical imaging"
+    sources:
+      - arxiv
+      - dblp
+      - openreview
+      - crossref
+    seed_papers: []
+    watch_authors: []
+    watch_venues: []
+    lookback_days: 7
+    max_candidates: 30
+    max_recommendations: 5
+    comparison_checks:
+      - "数据集、划分和评测协议是否一致"
+      - "baseline、指标定义和算力设置是否可比"
+      - "是否有消融、代码和可验证的复现条件"
+draft_policy:
+  default_source_level: metadata_only
+  require_human_archive: true
+  allow_automatic_official_note_overwrite: false
+# 上面的策略同时需要实际宿主权限/受控工具支持，不能靠 YAML 实现强制隔离。

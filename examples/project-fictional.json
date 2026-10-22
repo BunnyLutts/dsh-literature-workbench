@@ -1,0 +1,8 @@
+{
+  "project_id": "demo-rag-efficiency",
+  "name": "[虚构演示] RAG 效率项目",
+  "research_question": "[虚构演示] 如何评估按问题难度决定是否检索的成本与质量取舍？",
+  "description": "仅用于工作台项目版本和关联流程测试，不是真实科研项目，不含源码或本机路径。",
+  "keywords": ["RAG", "adaptive retrieval", "efficiency"],
+  "exclusions": ["无可靠来源的性能结论"]
+}

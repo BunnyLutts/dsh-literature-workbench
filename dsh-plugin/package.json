@@ -1,0 +1,22 @@
+{
+  "name": "@local/dsh-literature-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Restricted native DSH literature tools with host-approved archival.",
+  "type": "module",
+  "exports": {
+    ".": "./preset.js",
+    "./tools": "./index.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
