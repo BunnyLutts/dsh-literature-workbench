@@ -113,6 +113,10 @@ export function apply(ctx, config = {}) {
             name: skill.name,
             description: skill.description,
             content: skill.content,
+            // `source` is required by the skill loader's definition validation;
+            // the registry does not default it, and a missing value makes the
+            // `skill` tool fail even though discovery lists the skill.
+            source: 'bundled',
             provider: 'literature-workbench',
           }), 'literature-workbench.skill');
         });

@@ -66,6 +66,13 @@ test('apply registers the seven tools, the command, the skill and one RPC route'
   assert.equal(state.skills[0].name, 'literature-workbench');
   assert.match(state.skills[0].content, /nature-academic-search/);
   assert.match(state.skills[0].content, /nature-downloader/);
+  // The skill loader validates every loaded definition; a missing source is a
+  // runtime load failure even when discovery lists the skill.
+  for (const field of ['name', 'description', 'source', 'provider', 'content']) {
+    assert.equal(typeof state.skills[0][field], 'string', `skill.${field} must be a string`);
+  }
+  assert.equal(state.skills[0].source, 'bundled');
+  assert.equal(state.skills[0].provider, 'literature-workbench');
   assert.equal(state.routes.length, 1);
   assert.equal(state.routes[0].path, '/api/literature-workbench.rpc');
   assert.deepEqual(state.routes[0].methods, ['POST']);

@@ -47,6 +47,14 @@
    - 已有个人笔记 `我的笔记.md` 未被修改；没有创建 `.stignore`。
 7. **最终配置**：`literature_setup` 已把库切回用户的真实 Obsidian 库 `/mnt/c/Obisidian/MyVault`，只新增 `Literature/{papers,notes,assets,exports}`，旧的 `00-config`、`10-raw` 等目录保持原样、当前论文数为 0。
 
+### 2026-10-23 补充修复：随包技能加载失败
+
+另一个会话里 `skill literature-workbench` 报错，随后助手自行猜了 `~/.agents/skills/literature-workbench/SKILL.md` 去 `read`，于是出现 "not found"。
+
+- **根因**：`ctx.skills.register` 只默认 `provider`/`invocation`，`source` 没有默认值；注册对象缺 `source` 时，发现阶段能列出技能，但加载阶段被 `validateDefinition` 拒绝（`loaded skill "…" source must be a string`）。
+- **"not found" 不是真实缺失**：该路径从未属于本插件；随包技能在 `skill/literature-workbench/SKILL.md` 内，只应通过 `skill` 工具加载，不应按文件路径读取。
+- **修复**：注册时补 `source: 'bundled'`，并在 plugin 测试中断言 `name/description/source/provider/content` 均为字符串；重新打包安装后 `skill literature-workbench` 正常返回技能正文。
+
 ### 仍未验收 / 边界
 
 - 用户当前打开着的页面还是旧客户端，需要刷新一次才会加载新面板（服务端资源、图条目、面板渲染与写入均已验证）。
