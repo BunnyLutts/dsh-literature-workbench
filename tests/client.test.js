@@ -25,7 +25,7 @@ const callWith = (impl) => {
 };
 
 test('client plugin registers the expected module face', () => {
-  assert.equal(registration.id, '@local/dsh-literature-workbench');
+  assert.equal(registration.id, '@bunnylutts/dsh-literature-workbench');
   assert.deepEqual(plugin.inject, ['slots', 'connection']);
   assert.equal(typeof plugin.apply, 'function');
 });

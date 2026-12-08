@@ -11,12 +11,12 @@ const root = new URL('..', import.meta.url).pathname;
 
 test('npm pack produces a small self-contained bundle that runs from a tarball', async () => {
   const destination = await mkdtemp(join(tmpdir(), 'lw-pack-'));
-  const output = execFileSync('npm', ['pack', '--pack-destination', destination, '--json'], { cwd: root, encoding: 'utf8' });
+  const output = execFileSync('npm', ['pack', '--pack-destination', destination, '--json'], { cwd: root, encoding: 'utf8', env: { ...process.env, npm_config_dry_run: 'false' } });
   const parsed = JSON.parse(output);
   const info = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0];
   const files = info.files.map((file) => file.path).sort();
 
-  for (const required of ['core.js', 'ui.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'package.json', 'skill/literature-workbench/SKILL.md', 'README.md']) {
+  for (const required of ['core.js', 'paper-template.js', 'auto-reading.js', 'ui.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'package.json', 'skill/literature-workbench/SKILL.md', 'README.md', 'locale/en.json', 'locale/zh.json']) {
     assert.ok(files.includes(required), `bundle is missing ${required}`);
   }
   for (const file of files) {
@@ -36,7 +36,7 @@ test('npm pack produces a small self-contained bundle that runs from a tarball',
 
   const client = await readFile(join(packageRoot, 'client.js'), 'utf8');
   assert.match(client, /window\.__ModuleLoader__\.load/);
-  assert.match(client, /@local\/dsh-literature-workbench/);
+  assert.match(client, /@bunnylutts\/dsh-literature-workbench/);
   assert.match(client, /literature-workbench\.rpc/);
 
   const skill = parseSkillFile(await readFile(join(packageRoot, 'skill/literature-workbench/SKILL.md'), 'utf8'));

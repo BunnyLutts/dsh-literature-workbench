@@ -1,7 +1,9 @@
-# Dependency / build output
+# Dependencies / build output
 node_modules/
 dist/
 *.tgz
+coverage/
+.npm/
 
 # Local validation homes and temporary libraries
 /.validation/
@@ -10,5 +12,12 @@ dist/
 # Editor / OS noise
 .DS_Store
 *.swp
+.idea/
+.vscode/
 __pycache__/
 *.py[cod]
+
+# Logs and local env
+*.log
+.env
+.env.*

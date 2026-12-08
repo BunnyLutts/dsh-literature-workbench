@@ -1,31 +1,61 @@
 {
-  "name": "@local/dsh-literature-workbench",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Simple Obsidian literature workbench for DSH: search and download with nature-skills, store classified summaries as Markdown notes.",
-  "type": "module",
+  "name": "@bunnylutts/dsh-literature-workbench",
+  "version": "1.9.0",
+  "description": "Obsidian-backed literature workbench for DSH: classify papers, keep reading notes, and read source pages on demand.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "obsidian",
+    "literature",
+    "research",
+    "papers",
+    "bibtex",
+    "pdf"
+  ],
+  "homepage": "https://github.com/BunnyLutts/dsh-literature-workbench#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BunnyLutts/dsh-literature-workbench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BunnyLutts/dsh-literature-workbench/issues"
+  },
+  "author": "BunnyLutts (https://github.com/BunnyLutts)",
   "license": "MIT",
+  "type": "module",
   "exports": {
     ".": "./core.js",
     "./ui": "./ui.js",
     "./client": "./client.js",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./ui/icon": "./icon.svg",
+    "./ui/locale/*.json": "./locale/*.json"
   },
   "files": [
     "core.js",
+    "paper-template.js",
+    "auto-reading.js",
     "ui.js",
     "client.js",
     "cordis.patch.yml",
     "icon.svg",
+    "locale/*.json",
     "skill/literature-workbench/SKILL.md",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "bundle": "node scripts/bundle.js"
+    "bundle": "node scripts/bundle.js",
+    "prepublishOnly": "npm test"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "dsh": {
     "bundle": {

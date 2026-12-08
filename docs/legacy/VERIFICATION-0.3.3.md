@@ -1,5 +1,7 @@
 # 验收记录
 
+> 历史记录：0.3.3 时期的包名与预设已弃用；文中绝对路径已替换为占位符。
+
 ## 2026-10-23：真实文献端到端验收（检索 → 全文下载 → 分类总结 → 确认归档 → Obsidian → BibTeX）
 
 在隔离目录 `/tmp/lit-real-e2e`（临时 root + 临时 Obsidian 库，不触碰用户真实 vault、不写入真实库）用已安装的 0.3.3 插件完成一次真实文献全链路，补齐此前"真实数据库/API 检索、合法全文获取尚未端到端验收"的空缺。
@@ -45,7 +47,7 @@
 
 - 预览阶段不写库：确认前临时目录不存在，正式库计数为 0。
 - 确认阶段返回成功；审计单元 `literature_workbench_user_confirmations` 的 `receipts` 表出现两条记录（`confirmed` 于 16:46:17.094Z、`completed` 于 16:46:17.595Z，`ok:true`），二者 `intent_sha256` 同为 `d6397b33…7e53`，均含 `authorization_source: authenticated-browser-user` 与同一 session，**不含确认令牌或完整预览**。
-- `settings.json` 写入 `{"vault":"/mnt/c/Obisidian/MyVault","version":1}`；`vault_mode` 由 `standalone` 变为 `attached`。该接入由用户本人点击确认，事后已明确答复“保留接入”。
+- `settings.json` 写入 `{"vault":"<vault>","version":1}`；`vault_mode` 由 `standalone` 变为 `attached`。该接入由用户本人点击确认，事后已明确答复“保留接入”。
 - 实际写入仅限受管理结构：`MyVault/Literature/{00-config,10-raw/…,20-papers,30-notes,40-topics,90-assets/papers,99-exports}` 与 `00-config/topics.json`；个人笔记未动、未创建 `.stignore`、未写入任何论文（候选/归档/阅读/项目仍为 0）。
 
 另修复一个只有真实确认才会暴露的问题：审计 Kv 单元名 `literature-workbench-user-confirmations` 被 `dsh-storage` 拒绝（`UNIT_NAME_RE = /^[a-z][a-z0-9_]*$/`，连字符非法，报 `invalid unit name`），首轮确认因此返回 `CONFIRMATION_AUDIT_UNAVAILABLE` 且未授权写入。改名 `literature_workbench_user_confirmations` 后用最小探针在真实宿主验证 `kv.open`/`loadAll`/`putRecord` 往返成功，探针单元与目录已删除。版本升至 **0.3.3**，JavaScript **177/177**、Python **123/123**。
@@ -71,7 +73,7 @@
 
 - 未认证 `POST /api/literature-workbench.prepare` → 401；带本机进程凭据 → 200。
 - `payload: {}` → `INVALID_ARGUMENT`（业务校验执行）；伪造 43 字符确认号 → `CONFIRMATION_INVALID`；对照未知 `/api` 端点仍为 404。
-- 以上请求均未创建确认计划、未写库：`/mnt/c/Documents/tmp/literature-gui-acceptance` 仍不存在，正式库候选/归档/阅读/项目仍为 0。
+- 以上请求均未创建确认计划、未写库：`<tmp>/literature-gui-acceptance` 仍不存在，正式库候选/归档/阅读/项目仍为 0。
 - 探针插件与临时目录已移除。
 
 回归补强：夹具的 `rpc.intercept`/`rpc.handle` 改为抛错，证明实现不依赖这两条被占用/不可用的路径；新增精确路由测试（路径、方法、401/403、信封校验、rpcId 回显、卸载失效）；客户端断言通道为 `/api` 且从不调用 `rpc.intercept`。版本 **0.3.2**，JavaScript **177/177**、Python **123/123** 通过。
@@ -94,9 +96,9 @@
 
 验证结果：
 
-- 完整 JavaScript **176/176 通过，0 失败、0 跳过**；含真实已安装 Cordis/ToolRuntime/Gateway/CommandRuntime/ClientModuleRegistry，以及真实 ApprovalService 的 `never` 拒绝测试。[完整报告](</mnt/c/Documents/tmp/literature-node-0.3.0-YrXRS7.log>)。
+- 完整 JavaScript **176/176 通过，0 失败、0 跳过**；含真实已安装 Cordis/ToolRuntime/Gateway/CommandRuntime/ClientModuleRegistry，以及真实 ApprovalService 的 `never` 拒绝测试。完整报告保存在当时的临时目录。
 - 完整 Python **123/123 通过**；终端确认另重复 **10/10 通过**。首次完整回归暴露旧预设断言与 PTY EOF/子进程回收可见性的夹具竞态，已分别修正；保留终端拒绝、精确计划确认及文件快照断言，没有改 Python 业务核心。
-- 新增权限/确认/预设矩阵在用户指定的 `/mnt/c/Documents/tmp` 独立子目录中执行，包含真实 Python 建库、接入与归档；测试后校验路径再清理。完整遗留回归沿用其既有隔离临时位置；正式文献库未写入测试数据。
+- 新增权限/确认/预设矩阵在用户指定的 `<tmp>` 独立子目录中执行，包含真实 Python 建库、接入与归档；测试后校验路径再清理。完整遗留回归沿用其既有隔离临时位置；正式文献库未写入测试数据。
 - peer、Kv 和纯客户端协议测试有明确标注的边界 fixture；不是实际浏览器点击或物理人工身份验证。可信浏览器被攻陷/同 UID 恶意 Host 代码不在该隔离保证内；固定 Python 子进程仍是手工权限/路径检查，没有新增 OS `sandbox.confine`。
 - `npm run bundle` 与分发文件校验通过，包含新授权/确认模块，不包含测试、诊断与文献数据。[0.3.0 安装包](<dsh-plugin/dist/local-dsh-literature-workbench-0.3.0.tgz>)；内容寻址入口 `ui-entry-7ca9cb0abb557963.js`。
 
@@ -309,7 +311,7 @@ python3 -m unittest discover -s tests -v
 在插件目录运行完整测试，包路径指向本机已安装 DSH：
 
 ```bash
-DSH_PNPM_ROOT=/home/bunnylutts/.local/share/pnpm/global/v11/18555-18e03b1a95385fd7-0/node_modules/.pnpm \
+DSH_PNPM_ROOT=<pnpm-root>/node_modules/.pnpm \
   node --test test/*.test.js
 ```
 

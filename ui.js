@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { createService, createToolDefinitions, WorkbenchError } from './core.js';
+import { withAutomaticReading } from './auto-reading.js';
 
 export const name = 'literature-workbench';
 export const inject = ['tools', 'commands'];
@@ -33,7 +34,7 @@ export function parseSkillFile(text) {
 export function createCommand(service) {
   return {
     name: 'literature',
-    description: '文献工作台：status / setup / list / read / save-paper / save-note / export-bibtex。<operation> 后可跟 JSON 参数。',
+    description: '文献工作台：status / setup / list / read / discussion / read-pages / save-paper / save-note / export-bibtex。<operation> 后可跟 JSON 参数。',
     input: { hint: '<operation> <JSON 参数>' },
     recordInput: false,
     async handler({ rawInput, signal }) {
@@ -98,7 +99,7 @@ export function registerRpc(ctx, service) {
 
 export function apply(ctx, config = {}) {
   const service = createService(config);
-  const definitions = createToolDefinitions(ctx, { service });
+  const definitions = withAutomaticReading(createToolDefinitions(ctx, { service }));
   for (const definition of definitions) ctx.tools.register(definition);
   ctx.commands.register(createCommand(service));
 

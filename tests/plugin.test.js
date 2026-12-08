@@ -7,7 +7,7 @@ import { createService } from '../core.js';
 import { apply, parseSkillFile, createCommand } from '../ui.js';
 
 const TOOL_NAMES = [
-  'literature_status', 'literature_setup', 'literature_list', 'literature_read',
+  'literature_status', 'literature_setup', 'literature_list', 'literature_read', 'literature_read_pages',
   'literature_save_paper', 'literature_save_note', 'literature_export_bibtex',
 ];
 
@@ -52,7 +52,7 @@ const execution = (session = {}) => ({
   signal: new AbortController().signal,
 });
 
-test('apply registers the seven tools, the command, the skill and one RPC route', async () => {
+test('apply registers the eight tools, the command, the skill and one RPC route', async () => {
   const { state } = await plugin();
   assert.deepEqual(state.tools.map((tool) => tool.name), TOOL_NAMES);
   for (const tool of state.tools) {
@@ -81,7 +81,7 @@ test('apply registers the seven tools, the command, the skill and one RPC route'
 
 test('tool envelopes: required fields, unknown fields and successful writes', async () => {
   const { state } = await plugin();
-  const [status, setup, , , savePaper, saveNote, exportBibtex] = state.tools;
+  const [status, setup, savePaper, saveNote, exportBibtex] = ['literature_status', 'literature_setup', 'literature_save_paper', 'literature_save_note', 'literature_export_bibtex'].map((name) => state.tools.find((tool) => tool.name === name));
 
   const before = await status.execute({}, execution());
   assert.equal(before.ok, true);
